@@ -1,0 +1,1 @@
+ORBIT DAW Starter — project scaffold provided for the user. Third-party dependencies retain their respective licenses.

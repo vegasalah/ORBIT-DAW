@@ -1,0 +1,24 @@
+const $=id=>document.getElementById(id);
+let ctx=null,master=null,playing=false,timer=null,index=0;
+let tracks=[{name:'DRUMS',clips:3},{name:'BASS',clips:2},{name:'LEAD',clips:2}];
+let pattern={KICK:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],SNARE:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],HAT:[1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0],CLAP:[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0]};
+let notes=[{x:1,y:4,w:12},{x:14,y:2,w:12},{x:27,y:1,w:12},{x:40,y:3,w:12},{x:53,y:4,w:12}];
+function audio(){if(!ctx){ctx=new AudioContext();master=ctx.createGain();master.gain.value=.75;master.connect(ctx.destination)}if(ctx.state==='suspended')ctx.resume()}
+function kick(){audio();let o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);g.gain.setValueAtTime(.6,t);g.gain.exponentialRampToValueAtTime(.001,t+.23);o.connect(g);g.connect(master);o.start(t);o.stop(t+.24)}
+function noise(d=.05,v=.1){audio();let b=ctx.createBuffer(1,ctx.sampleRate*d,ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);let s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;g.gain.value=v;s.connect(g);g.connect(master);s.start()}
+function renderTracks(){$('tracks').innerHTML='';tracks.forEach((t,i)=>{let r=document.createElement('div');r.className='track';let n=document.createElement('div');n.className='trackname';n.textContent=t.name;n.onclick=()=>$('selected').textContent=t.name;let a=document.createElement('div');a.className='cliparea';for(let j=0;j<t.clips;j++){let c=document.createElement('i');c.className='clip';a.append(c)}r.append(n,a);$('tracks').append(r)});$('count').textContent=tracks.length+' TRACKS'}
+function renderPattern(){$('steps').innerHTML='';Object.entries(pattern).forEach(([name,arr])=>{let r=document.createElement('div');r.className='seqrow';let l=document.createElement('label');l.textContent=name;r.append(l);arr.forEach((v,i)=>{let b=document.createElement('button');b.className='step'+(v?' on':'');b.onclick=()=>{arr[i]^=1;b.classList.toggle('on')};r.append(b)});$('steps').append(r)})}
+function renderNotes(){$('grid').innerHTML='';notes.forEach(n=>{let e=document.createElement('i');e.className='note';e.style.left=n.x+'%';e.style.top=(n.y*12.5+1)+'%';e.style.width=n.w+'%';$('grid').append(e)})}
+function tick(){let col=index%16,tempo=Math.max(30,Math.min(300,+$('bpm').value||120));if(pattern.KICK[col])kick();if(pattern.SNARE[col])noise(.11,.17);if(pattern.HAT[col])noise(.025,.04);if(pattern.CLAP[col])noise(.09,.12);$('pos').textContent=String(Math.floor(index/16)+1).padStart(3,'0')+':'+String(Math.floor(col/4)+1).padStart(2,'0')+':'+String(col%4*250).padStart(3,'0');document.querySelectorAll('.step').forEach((e,i)=>e.style.outline=i%16===col?'1px solid #f3d38b':'none');index++;timer=setTimeout(tick,60000/tempo/4)}
+function stop(){playing=false;clearTimeout(timer);index=0;$('play').textContent='▶';$('pos').textContent='001:01:000';document.querySelectorAll('.step').forEach(e=>e.style.outline='none')}
+function play(){if(playing)return;audio();playing=true;$('play').textContent='Ⅱ';tick()}
+$('play').onclick=()=>playing?stop():play();$('stop').onclick=stop;$('addTrack').onclick=()=>{tracks.push({name:'INSTRUMENT '+(tracks.length+1),clips:1});renderTracks()};
+$('clear').onclick=()=>{Object.keys(pattern).forEach(k=>pattern[k]=Array(16).fill(0));renderPattern()};
+$('generate').onclick=()=>{pattern.KICK=Array.from({length:16},(_,i)=>i%4===0?1:Math.random()>.9?1:0);pattern.SNARE=Array.from({length:16},(_,i)=>i%8===4?1:0);pattern.HAT=Array.from({length:16},()=>Math.random()>.4?1:0);pattern.CLAP=Array.from({length:16},(_,i)=>i===8?1:0);renderPattern()};
+$('addNote').onclick=()=>{notes.push({x:(notes.length*13)%85,y:Math.floor(Math.random()*8),w:12});renderNotes()};$('clearNotes').onclick=()=>{notes=[];renderNotes()};
+$('volume').oninput=e=>{$('vol').textContent=e.target.value+'%';if(master)master.gain.setTargetAtTime(e.target.value/100,ctx.currentTime,.02)};
+const getProject=()=>({format:'ORBIT_PROJECT',version:1,bpm:+$('bpm').value,tracks,pattern,notes});
+$('save').onclick=async()=>{try{await window.orbit.save(getProject())}catch(e){alert('Save failed: '+e.message)}};
+$('open').onclick=async()=>{try{let r=await window.orbit.open();if(r.canceled)return;let p=r.data;if(p.format!=='ORBIT_PROJECT')throw Error('Invalid ORBIT project');tracks=p.tracks||tracks;pattern=p.pattern||pattern;notes=p.notes||notes;$('bpm').value=p.bpm||120;renderTracks();renderPattern();renderNotes()}catch(e){alert('Open failed: '+e.message)}};
+window.onkeydown=e=>{if(e.code==='Space'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();playing?stop():play()}};
+renderTracks();renderPattern();renderNotes();

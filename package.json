@@ -1,0 +1,46 @@
+{
+  "name": "orbit-daw",
+  "version": "0.1.0",
+  "description": "ORBIT - a modular digital audio workstation starter",
+  "main": "src/main.js",
+  "author": "ORBIT",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "35.7.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.orbit.daw",
+    "productName": "ORBIT DAW",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "LICENSE.txt"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ORBIT DAW",
+      "uninstallDisplayName": "ORBIT DAW"
+    }
+  }
+}
